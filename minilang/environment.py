@@ -16,18 +16,19 @@ class Environment:
 
         self.values[name.lexeme] = value
 
-    def get(self, name):
-        """Retrieve a variable from the nearest enclosing scope."""
-        if name.lexeme in self.values:
-            return self.values[name.lexeme]
+    def get(self, name, kind="variable"):
+      """Retrieve a binding from the nearest enclosing scope."""
 
-        if self.parent is not None:
-            return self.parent.get(name)
+      if name.lexeme in self.values:
+          return self.values[name.lexeme]
 
-        raise MiniLangRuntimeError(
-            f"Undefined variable '{name.lexeme}'.",
-            name
-        )
+      if self.parent is not None:
+          return self.parent.get(name, kind)
+
+      raise MiniLangRuntimeError(
+          f"Undefined {kind} '{name.lexeme}'.",
+          name
+    )
 
     def assign(self, name, value):
         """Update an existing variable."""

@@ -1,0 +1,39 @@
+let x = 10;
+
+function readX() {
+    return x;
+}
+
+function caller() {
+    let x = 99;
+    return readX();
+}
+
+print caller();
+
+function changeParameter(x) {
+    x = 100;
+    return x;
+}
+
+print changeParameter(x);
+print x;
+
+function incrementGlobal() {
+    x = x + 1;
+}
+
+incrementGlobal();
+print x;
+
+function outer() {
+    let secret = 42;
+
+    function inner() {
+        return secret;
+    }
+
+    return inner();
+}
+
+print outer();

@@ -1,7 +1,8 @@
 from . import ast_nodes as ast
 from .tokens import TokenType
 from .environment import Environment
-from .errors import MiniLangRuntimeError
+from .errors import MiniLangRuntimeError, ReturnSignal
+from .functions import MiniLangFunction
 
 
 class Interpreter:
@@ -17,29 +18,81 @@ class Interpreter:
     # Statement execution
 
     def execute(self, statement):
-        if isinstance(statement, ast.VariableDeclaration):
-            value = self.evaluate(statement.initializer)
-            self.environment.define(statement.name, value)
+      if isinstance(statement, ast.VariableDeclaration):
+          value = self.evaluate(statement.initializer)
+          self.environment.define(statement.name, value)
 
-        elif isinstance(statement, ast.Assignment):
-            value = self.evaluate(statement.value)
-            self.environment.assign(statement.name, value)
+      elif isinstance(statement, ast.Assignment):
+          existing = self.environment.get(statement.name)
 
-        elif isinstance(statement, ast.PrintStatement):
-            value = self.evaluate(statement.expression)
-            print(self.stringify(value))
+          if isinstance(existing, MiniLangFunction):
+              raise MiniLangRuntimeError(
+                  "Cannot reassign a function name.",
+                  statement.name
+              )
 
-        elif isinstance(statement, ast.Block):
-            self.execute_block(
-                statement,
-                Environment(self.environment)
-            )
+          value = self.evaluate(statement.value)
+          self.environment.assign(statement.name, value)
 
-        else:
-            raise MiniLangRuntimeError(
-                f"Statement not yet supported: "
-                f"{type(statement).__name__}."
-            )
+      elif isinstance(statement, ast.PrintStatement):
+          value = self.evaluate(statement.expression)
+          print(self.stringify(value))
+
+      elif isinstance(statement, ast.Block):
+          self.execute_block(
+              statement,
+              Environment(self.environment)
+          )
+
+      # Conditional statements
+      elif isinstance(statement, ast.IfStatement):
+          if self.check_condition(statement.condition, "if"):
+              self.execute(statement.then_branch)
+
+          elif statement.else_branch is not None:
+              self.execute(statement.else_branch)
+
+      # While loops
+      elif isinstance(statement, ast.WhileStatement):
+          while self.check_condition(statement.condition, "while"):
+              self.execute(statement.body)
+
+      # Function declarations
+      elif isinstance(statement, ast.FunctionDeclaration):
+          parameter_names = set()
+
+          for parameter in statement.parameters:
+              if parameter.lexeme in parameter_names:
+                  raise MiniLangRuntimeError(
+                      f"Duplicate parameter '{parameter.lexeme}'.",
+                      parameter
+                  )
+
+              parameter_names.add(parameter.lexeme)
+
+          function = MiniLangFunction(
+              statement,
+              self.environment
+          )
+
+          self.environment.define(statement.name, function)
+
+      # Return statements
+      elif isinstance(statement, ast.ReturnStatement):
+          value = self.evaluate(statement.value)
+          raise ReturnSignal(value)
+
+      # Standalone function calls
+      elif isinstance(statement, ast.CallStatement):
+          self.call_function(
+              statement.call,
+              require_value=False
+          )
+
+      else:
+          raise MiniLangRuntimeError(
+              f"Unsupported statement: {type(statement).__name__}."
+          )
 
     def execute_block(self, block, environment):
         """Execute a block using its own environment."""
@@ -55,22 +108,32 @@ class Interpreter:
     # Expression evaluation
 
     def evaluate(self, expression):
-        if isinstance(expression, ast.Literal):
-            return expression.token.literal
+      if isinstance(expression, ast.Literal):
+          return expression.token.literal
 
-        if isinstance(expression, ast.Variable):
-            return self.environment.get(expression.name)
+      if isinstance(expression, ast.Variable):
+          value = self.environment.get(expression.name)
 
-        if isinstance(expression, ast.Unary):
-            return self.evaluate_unary(expression)
+          if isinstance(value, MiniLangFunction):
+              raise MiniLangRuntimeError(
+                  "A function must be called using parentheses.",
+                  expression.name
+              )
 
-        if isinstance(expression, ast.Binary):
-            return self.evaluate_binary(expression)
+          return value
 
-        raise MiniLangRuntimeError(
-            f"Expression not yet supported: "
-            f"{type(expression).__name__}."
-        )
+      if isinstance(expression, ast.Unary):
+          return self.evaluate_unary(expression)
+
+      if isinstance(expression, ast.Binary):
+          return self.evaluate_binary(expression)
+
+      if isinstance(expression, ast.Call):
+          return self.call_function(expression)
+
+      raise MiniLangRuntimeError(
+          f"Unsupported expression: {type(expression).__name__}."
+      )
 
     def evaluate_unary(self, expression):
         value = self.evaluate(expression.operand)
@@ -194,3 +257,51 @@ class Interpreter:
             return "true" if value else "false"
 
         return str(value)
+    
+    def check_condition(self, expression, structure):
+        value = self.evaluate(expression)
+
+        if type(value) is not bool:
+            raise MiniLangRuntimeError(
+                f"'{structure}' condition must be Boolean."
+            )
+
+        return value
+
+    def call_function(self, expression, require_value=True):
+        function = self.environment.get(
+            expression.name,
+            kind="function"
+        )
+
+        if not isinstance(function, MiniLangFunction):
+            raise MiniLangRuntimeError(
+                f"'{expression.name.lexeme}' is not a function.",
+                expression.name
+            )
+
+        expected = function.arity()
+        received = len(expression.arguments)
+
+        if expected != received:
+            raise MiniLangRuntimeError(
+                f"Function '{expression.name.lexeme}' expects "
+                f"{expected} argument(s), but received {received}.",
+                expression.name
+            )
+
+        arguments = [
+            self.evaluate(argument)
+            for argument in expression.arguments
+        ]
+
+        result = function.call(self, arguments)
+
+        if result is None and require_value:
+            raise MiniLangRuntimeError(
+                f"Function '{expression.name.lexeme}' "
+                "did not return a value.",
+                expression.name
+            )
+
+        return result

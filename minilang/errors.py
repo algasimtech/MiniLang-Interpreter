@@ -24,3 +24,10 @@ class MiniLangRuntimeError(MiniLangError):
             message = f"Runtime error: {message}"
 
         super().__init__(message)
+
+class ReturnSignal(Exception):
+    """Transfers a return value out of a function body."""
+
+    def __init__(self, value):
+        super().__init__()
+        self.value = value

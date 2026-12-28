@@ -1,0 +1,14 @@
+let age = 20;
+
+if (age >= 18) {
+    print "Eligible";
+} else {
+    print "Not Eligible";
+}
+
+let counter = 1;
+
+while (counter <= 5) {
+    print counter;
+    counter = counter + 1;
+}
