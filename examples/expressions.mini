@@ -1,0 +1,24 @@
+let x = 10 + 5 * 2;
+print x;
+
+let name = "Algasim";
+print "Hello, " + name;
+
+let registered = true;
+print registered AND x >= 18;
+
+print NOT false;
+
+print -7 / 2;
+
+{
+    let x = 100;
+    print x;
+}
+
+print x;
+
+x = x + 1;
+print x;
+
+print false AND (10 / 0 > 1);
