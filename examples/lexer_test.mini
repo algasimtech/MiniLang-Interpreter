@@ -1,0 +1,7 @@
+let age = 20;
+let name = "Algasim";
+let registered = true;
+
+if (age >= 18 AND registered) {
+    print name;
+}
