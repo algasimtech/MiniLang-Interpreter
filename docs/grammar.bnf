@@ -1,0 +1,91 @@
+<program> ::= <statement-list> EOF
+
+<statement-list> ::= <statement> <statement-list> | ε
+
+<statement> ::= <variable-declaration>
+              | <assignment>
+              | <print-statement>
+              | <if-statement>
+              | <while-statement>
+              | <function-declaration>
+              | <return-statement>
+              | <call-statement>
+              | <block>
+
+<variable-declaration> ::= "let" IDENTIFIER "=" <expression> ";"
+
+<assignment> ::= IDENTIFIER "=" <expression> ";"
+
+<print-statement> ::= "print" <expression> ";"
+
+<if-statement> ::= "if" "(" <expression> ")" <block> <else-clause>
+
+<else-clause> ::= "else" <block> | ε
+
+<while-statement> ::= "while" "(" <expression> ")" <block>
+
+<block> ::= "{" <statement-list> "}"
+
+<function-declaration> ::= "function" IDENTIFIER "(" <parameters> ")" <block>
+
+<parameters> ::= IDENTIFIER <parameter-tail> | ε
+
+<parameter-tail> ::= "," IDENTIFIER <parameter-tail> | ε
+
+<return-statement> ::= "return" <expression> ";"
+
+<call-statement> ::= <function-call> ";"
+
+<function-call> ::= IDENTIFIER "(" <arguments> ")"
+
+<arguments> ::= <expression> <argument-tail> | ε
+
+<argument-tail> ::= "," <expression> <argument-tail> | ε
+
+<expression> ::= <logical-or>
+
+<logical-or> ::= <logical-and> <or-tail>
+
+<or-tail> ::= "OR" <logical-and> <or-tail> | ε
+
+<logical-and> ::= <logical-not> <and-tail>
+
+<and-tail> ::= "AND" <logical-not> <and-tail> | ε
+
+<logical-not> ::= "NOT" <logical-not> | <equality>
+
+<equality> ::= <comparison> <equality-tail>
+
+<equality-tail> ::= "==" <comparison> <equality-tail>
+                  | "!=" <comparison> <equality-tail>
+                  | ε
+
+<comparison> ::= <term> <comparison-tail>
+
+<comparison-tail> ::= ">" <term>
+                    | "<" <term>
+                    | ">=" <term>
+                    | "<=" <term>
+                    | ε
+
+<term> ::= <factor> <term-tail>
+
+<term-tail> ::= "+" <factor> <term-tail>
+              | "-" <factor> <term-tail>
+              | ε
+
+<factor> ::= <unary> <factor-tail>
+
+<factor-tail> ::= "*" <unary> <factor-tail>
+                | "/" <unary> <factor-tail>
+                | ε
+
+<unary> ::= "-" <unary> | <primary>
+
+<primary> ::= INTEGER
+             | STRING
+             | "true"
+             | "false"
+             | IDENTIFIER
+             | <function-call>
+             | "(" <expression> ")"
